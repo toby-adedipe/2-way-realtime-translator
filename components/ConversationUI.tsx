@@ -1,16 +1,7 @@
 'use client';
 
 import TranscriptDisplay from "./TranscriptDisplay";
-import SpeakButton from "./SpeakButton";
 import { useStreamingPipeline } from "@/hooks/useStreamingPipeline";
-
-const statusCopy: Record<string, string> = {
-  idle: "Idle",
-  listening: "Listening",
-  translating: "Translating",
-  speaking: "Speaking",
-  error: "Error"
-};
 
 export default function ConversationUI() {
   const {
@@ -25,9 +16,6 @@ export default function ConversationUI() {
     error
   } = useStreamingPipeline();
 
-  const isRunning =
-    isConnected || status === "translating" || status === "speaking";
-
   const toggleStreaming = () => {
     if (isConnected) {
       stop();
@@ -36,99 +24,90 @@ export default function ConversationUI() {
     }
   };
 
+  const isActive = isConnected || status === "translating" || status === "speaking";
+
   return (
-    <div className="space-y-6">
-      <section className="glass rounded-3xl border border-white/5 px-6 py-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-sm uppercase tracking-[0.2em] text-slate-300">
-              Streaming Mode
-            </p>
-            <h3 className="text-2xl font-semibold">
-              Live English ↔ Mandarin translation
-            </h3>
-            <p className="text-slate-300">
-              Starts translating mid-sentence while you speak.
-            </p>
-          </div>
+    <div className="space-y-8">
+      {/* Main Button */}
+      <button
+        onClick={toggleStreaming}
+        className={`group relative w-full rounded-2xl border transition-all duration-300 ${
+          isActive
+            ? "border-azure/50 bg-azure/10"
+            : "border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]"
+        }`}
+      >
+        <div className="flex items-center gap-5 px-6 py-5">
+          {/* Mic Icon */}
           <div
-            className={`rounded-full px-4 py-2 text-sm font-semibold ${
-              detectedLanguage
-                ? "bg-white/10 text-white"
-                : "bg-white/5 text-slate-200"
+            className={`relative flex h-14 w-14 items-center justify-center rounded-xl transition-all duration-300 ${
+              isActive
+                ? "bg-azure text-white"
+                : "bg-white/10 text-slate-300 group-hover:bg-white/15"
             }`}
           >
-            {detectedLanguage
-              ? `Detected: ${
-                  detectedLanguage === "en" ? "English" : "Mandarin"
-                }`
-              : "Auto-detecting language"}
+            {isActive ? (
+              <div className="flex items-center gap-0.5">
+                {[0, 1, 2, 3].map((i) => (
+                  <span
+                    key={i}
+                    className="wave-bar h-5 w-1 rounded-full bg-white"
+                    style={{ animationDelay: `${i * 0.15}s` }}
+                  />
+                ))}
+              </div>
+            ) : (
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" x2="12" y1="19" y2="22" />
+              </svg>
+            )}
+            {isActive && (
+              <span className="absolute -right-1 -top-1 h-3 w-3 rounded-full bg-azure ring-4 ring-[#0c1117]">
+                <span className="absolute inset-0 animate-ping rounded-full bg-azure" />
+              </span>
+            )}
           </div>
-        </div>
 
-        <div className="mt-5">
-          <TranscriptDisplay
-            sourceLabel="Transcript"
-            targetLabel="Translation"
-            transcript={transcript}
-            translation={translation}
-            interimText={interimText}
-            isListening={status === "listening"}
-            status={statusCopy[status] ?? status}
-          />
-        </div>
-
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-200">
-            <div className="text-xs uppercase tracking-wide text-slate-400">
-              Status
+          {/* Text */}
+          <div className="flex-1 text-left">
+            <div className="text-lg font-medium text-white">
+              {isActive ? "Listening..." : "Start Translating"}
             </div>
-            <div className="text-lg font-semibold">
-              {statusCopy[status] ?? status}
+            <div className="text-sm text-slate-400">
+              {isActive
+                ? detectedLanguage
+                  ? `${detectedLanguage === "en" ? "English" : "中文"} detected`
+                  : "Detecting language..."
+                : "English ↔ 中文"}
             </div>
           </div>
 
-          <div className="w-full sm:w-auto">
-            <SpeakButton
-              label={isConnected ? "Stop streaming" : "Start streaming"}
-              hint={
-                isConnected
-                  ? "Disconnect microphone and stop translation"
-                  : "Connect mic and begin live translation"
-              }
-              active={isConnected}
-              onPress={toggleStreaming}
-              onRelease={toggleStreaming}
-            />
-          </div>
+          {/* Stop indicator */}
+          {isActive && (
+            <div className="text-xs font-medium uppercase tracking-wider text-slate-500">
+              Tap to stop
+            </div>
+          )}
         </div>
-      </section>
+      </button>
 
-      {error ? (
-        <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
+      {/* Transcript Area */}
+      <TranscriptDisplay
+        transcript={transcript}
+        translation={translation}
+        interimText={interimText}
+        isListening={status === "listening"}
+        detectedLanguage={detectedLanguage}
+      />
+
+      {/* Error */}
+      {error && (
+        <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-200">
           {error}
         </div>
-      ) : null}
-
-      <section className="rounded-3xl border border-white/5 bg-white/5 px-6 py-5 text-slate-200">
-        <p className="text-sm uppercase tracking-[0.2em] text-slate-300">
-          What to expect
-        </p>
-        <ul className="mt-2 space-y-2 text-sm">
-          <li>• Real-time transcript updates while you speak</li>
-          <li>• Automatic language detection (English ↔ Mandarin)</li>
-          <li>• Streaming translation and synthesized playback</li>
-        </ul>
-        {isRunning ? (
-          <p className="mt-2 text-emerald-200">
-            Connected — start talking and watch the text appear.
-          </p>
-        ) : (
-          <p className="mt-2 text-slate-300">
-            Press start to open the microphone and begin streaming.
-          </p>
-        )}
-      </section>
+      )}
     </div>
   );
 }

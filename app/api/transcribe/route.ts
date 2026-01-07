@@ -24,7 +24,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       transcript: transcription.text,
-      language: transcription.language ?? sourceLanguage
+      language: sourceLanguage
     });
   } catch (error) {
     console.error("Transcription failed", error);

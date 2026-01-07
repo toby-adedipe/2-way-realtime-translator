@@ -73,7 +73,3 @@ translator/
 ├── server.js        # Custom Node.js server with WebSocket support
 └── ...config files
 ```
-
-## License
-
-Private
